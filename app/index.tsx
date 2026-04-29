@@ -1,296 +1,279 @@
-import { useState } from 'react';
 import {
-  Pressable,
   ScrollView,
   StyleSheet,
   Text,
-  TextInput,
-  View,
+  View
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { usePosts } from './usePosts';
 
-type ToDo = {
-  id: string;
-  title: string;
-}
-const initialTodos :ToDo[] = [
-  {   id: '1',
-    title: 'Buy groceries',
-  },
-  {
-    id: '2',
-    title: 'Walk the dog',
-  },
-  {
-    id: '3',
-    title: 'Finish React Native project',
-  },
-  {
-    id: '4',
-    title: 'Call mom',
-  }
+
+
+
+export default function PostsScreen() {
+
+ const { posts, loading, error, isPendingPosts, post, renderPosts, renderPostDetails } = usePosts({postId: 1});
   
-]
-
-export default function TodoListScreen() {
-  const [todos, setTodos] = useState<ToDo[]>(initialTodos);
-  const [todoText, setTodoText] = useState('');
-  const [editingTodoId, setEditingTodoId] = useState<string | null>(null);
-  const isEditing = editingTodoId !== null;
-const saveTodo = () => {
-  if(todoText.trim() === '') {
-    return;
-  }
-  if(isEditing) {
-    // update existing todo
-    setTodos((prevTodos) => prevTodos.map((todo) => todo.id === editingTodoId ? { ...todo, title: todoText.trim() } : todo));
-    cancelEdit();
-  } else {
-    // add new todo
-    setTodos((prevTodos) => [...prevTodos,{id:Date.now().toString(),title:todoText.trim()}]);
-    setTodoText('');
-  }
-
-}
-const deleteAllTodos = () => {
-  setTodos([]);
-  cancelEdit();
-}
-const cancelEdit = () => {
-  setEditingTodoId(null);
-  setTodoText('');
-
-}
-const startEdit = (todo: ToDo) => {
-
-setEditingTodoId(todo.id);
-setTodoText(todo.title);
-}
-const deleteTodo = (id: any) => {
-  setTodos((prevTodos) => prevTodos.filter((todo) => todo.id !== id));
-}
-
   return (
-    <View style={styles.screen}>
-      {/* titles */}
-      <View>
-        <Text style={styles.title}>My List</Text>
-        <Text style={styles.description}>A simple todo list app built with React Native.</Text>
-      </View>
-      {/* action Button */}
-      <View style={styles.form}>
-        <TextInput
-          style={styles.input}
-          placeholder="What needs to be done?"
-          value={todoText}
-          onChangeText={setTodoText}
-        />
-        <View style={styles.actionsRow}>
-          <Pressable 
-          onPress={saveTodo}
-          style={[styles.button, styles.primaryButton]}>
-            <Text style={styles.primaryButtonText}>{isEditing ? 'Save Changes' : 'Add To-Do'}
-            </Text>
-          </Pressable>
+    <SafeAreaView style={styles.safeArea}>
+      <View style={styles.screen}>
+        {/* Banner Heror Section */}
+        <View style={styles.fixedHeader}>
+          <View style={styles.hero}>
+            <Text style={styles.eyebrow}>Fetch Data Jsonplaceholder</Text>
+            <Text style={styles.title}>Posts</Text>
+            <Text style={styles.description}>A simple example of fetching and displaying data from an API in React Native.</Text>
+          </View>
 
-             {
-              isEditing && ( <Pressable style={[styles.button, styles.secondaryButton]} onPress={cancelEdit}>
-              <Text style={styles.secondaryButtonText}>Cancel</Text>
-             </Pressable>)
-             }
         </View>
-      </View>
-      {/* delete all button */}
-      <View style={styles.headerRow}>
-          <Text style={styles.countText}>{todos.length} {todos.length === 1 ? 'item' : 'items'}</Text>
-          
-          <Pressable style={[styles.clearButton, todos.length === 0 && styles.disabledButton]} disabled={todos.length === 0} onPress={deleteAllTodos}>
-            <Text style={styles.clearButtonText}>Delete All</Text>
-          </Pressable>
-      </View>
-
-      {/* list of to do */}
-        <ScrollView contentContainerStyle={{ flexGrow: 1 }}>
-        <View style={styles.list}>
-
-          {todos.length === 0 ? (
-          
-            <View style={styles.emptyBox}>
-              <Text style={styles.emptyTitle}>Your list is empty</Text>
-              <Text style={styles.emptyText}>No items to display</Text>
+        {/* List of Posts */}
+        {
+          error ? (
+            <View style={styles.errorBox}>
+              <Text style={styles.errorText}>Error: {error}</Text>
             </View>
-            ) : 
-            (
-               todos.map((todo) => (
-                <View key={todo.id} style={styles.todoItem}>
-                  <Text style={styles.todoTitle}>{todo.title}</Text>
-                  <View style={styles.todoActions}>
-                    <Pressable onPress={() => startEdit(todo)} style={[styles.smallButton, styles.editButton]}>
-                      <Text style={styles.editButtonText}>Edit!</Text>
-                     </Pressable>
-                     <Pressable onPress={() => deleteTodo(todo.id)} style={[styles.smallButton, styles.deleteButton]}>
-                      <Text style={styles.deleteButtonText}>Delete</Text> 
-                    </Pressable>
+          ) : (<ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
 
-                  </View>
+            {
+              loading || isPendingPosts ? (
+                <View style={styles.stateBox}>
+                  <Text style={styles.stateText}>Loading posts...</Text>
                 </View>
-               ))
-            ) }
-        </View>
-        </ScrollView>
-      
-    </View>
+              ) : (
+                post ? (renderPostDetails()) :
+                  renderPosts()
+              )
+
+            }
+          </ScrollView>)
+        }
+      </View>
+    </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
+  safeArea: {
+    backgroundColor: '#f4f7fb',
+    flex: 1,
+  },
   screen: {
-    gap: 16,
+    flex: 1,
+  },
+  fixedHeader: {
+    backgroundColor: '#f4f7fb',
+    padding: 18,
+    paddingBottom: 10,
+    zIndex: 1,
+  },
+  scrollContent: {
+    gap: 18,
+    paddingHorizontal: 18,
+    paddingTop: 8,
+    paddingBottom: 34,
+  },
+  hero: {
+    backgroundColor: '#111827',
+    borderRadius: 8,
+    gap: 6,
+    padding: 20,
+  },
+  eyebrow: {
+    color: '#93c5fd',
+    fontSize: 13,
+    fontWeight: '800',
+    textTransform: 'uppercase',
   },
   title: {
-    color: '#18202f',
-    fontSize: 28,
-    fontWeight: '800',
+    color: '#ffffff',
+    fontSize: 34,
+    fontWeight: '900',
   },
   description: {
-    color: '#536173',
-    fontSize: 15,
-    lineHeight: 22,
-    marginTop: 4,
+    color: '#dbeafe',
+    fontSize: 16,
+    lineHeight: 23,
   },
-  form: {
+  list: {
+    gap: 12,
+  },
+  postCard: {
     backgroundColor: '#ffffff',
-    borderColor: '#e1e6ef',
+    borderColor: '#dde6f3',
+    borderRadius: 8,
+    borderWidth: 1,
+    flexDirection: 'row',
+    gap: 14,
+    padding: 14,
+  },
+  pressedCard: {
+    opacity: 0.60,
+    transform: [{ scale: 0.99 }],
+  },
+  postNumber: {
+    alignItems: 'center',
+    backgroundColor: '#eff6ff',
+    borderRadius: 8,
+    height: 42,
+    justifyContent: 'center',
+    width: 42,
+  },
+  postNumberText: {
+    color: '#1d4ed8',
+    fontSize: 15,
+    fontWeight: '900',
+  },
+  postContent: {
+    flex: 1,
+    gap: 7,
+  },
+  postTitle: {
+    color: '#172033',
+    fontSize: 17,
+    fontWeight: '900',
+    lineHeight: 23,
+    textTransform: 'capitalize',
+  },
+  postBody: {
+    color: '#5a6577',
+    fontSize: 14,
+    lineHeight: 20,
+  },
+  readMore: {
+    color: '#2563eb',
+    fontSize: 14,
+    fontWeight: '900',
+  },
+  stateBox: {
+    alignItems: 'center',
+    backgroundColor: '#ffffff',
+    borderColor: '#dde6f3',
+    borderRadius: 8,
+    borderWidth: 1,
+    gap: 12,
+    padding: 26,
+  },
+  stateText: {
+    color: '#5a6577',
+    fontSize: 15,
+    fontWeight: '700',
+  },
+  errorBox: {
+    backgroundColor: '#fff1f2',
+    borderColor: '#fecdd3',
     borderRadius: 8,
     borderWidth: 1,
     gap: 12,
     padding: 14,
   },
-  input: {
-    backgroundColor: '#f7f8fb',
-    borderColor: '#cfd8e6',
-    borderRadius: 8,
-    borderWidth: 1,
-    color: '#18202f',
-    fontSize: 16,
-    minHeight: 46,
-    paddingHorizontal: 12,
-  },
-  actionsRow: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 10,
-  },
-  button: {
-    alignItems: 'center',
-    borderRadius: 8,
-    justifyContent: 'center',
-    minHeight: 44,
-    paddingHorizontal: 16,
-  },
-  primaryButton: {
-    backgroundColor: '#1f6feb',
-  },
-  primaryButtonText: {
-    color: '#ffffff',
+  errorText: {
+    color: '#be123c',
     fontSize: 15,
     fontWeight: '800',
   },
-  secondaryButton: {
-    backgroundColor: '#eef3f8',
-  },
-  secondaryButtonText: {
-    color: '#273244',
-    fontSize: 15,
-    fontWeight: '800',
-  },
-  headerRow: {
+  retryButton: {
     alignItems: 'center',
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    gap: 12,
-  },
-  countText: {
-    color: '#536173',
-    fontSize: 15,
-    fontWeight: '800',
-  },
-  clearButton: {
-    alignItems: 'center',
-    backgroundColor: '#d64045',
+    alignSelf: 'flex-start',
+    backgroundColor: '#be123c',
     borderRadius: 8,
     justifyContent: 'center',
     minHeight: 40,
     paddingHorizontal: 14,
   },
-  clearButtonText: {
+  retryButtonText: {
     color: '#ffffff',
     fontSize: 14,
-    fontWeight: '800',
+    fontWeight: '900',
   },
-  disabledButton: {
-    opacity: 0.45,
+  detailsWrap: {
+    gap: 14,
   },
-  list: {
-    gap: 10,
-  },
-  todoItem: {
-    backgroundColor: '#ffffff',
-    borderColor: '#e1e6ef',
-    borderRadius: 8,
-    borderWidth: 1,
-    gap: 12,
-    padding: 14,
-  },
-  todoTitle: {
-    color: '#18202f',
-    fontSize: 16,
-    fontWeight: '700',
-    lineHeight: 22,
-  },
-  todoActions: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 8,
-  },
-  smallButton: {
+  backButton: {
     alignItems: 'center',
+    alignSelf: 'flex-start',
+    backgroundColor: '#e0f2fe',
     borderRadius: 8,
     justifyContent: 'center',
-    minHeight: 36,
-    paddingHorizontal: 12,
+    minHeight: 42,
+    paddingHorizontal: 16,
   },
-  editButton: {
-    backgroundColor: '#eef3f8',
+  backButtonText: {
+    color: '#075985',
+    fontSize: 15,
+    fontWeight: '900',
   },
-  editButtonText: {
-    color: '#273244',
-    fontSize: 14,
-    fontWeight: '800',
+  pressedButton: {
+    opacity: 0.72,
   },
-  deleteButton: {
-    backgroundColor: '#ffe8ea',
-  },
-  deleteButtonText: {
-    color: '#b4232a',
-    fontSize: 14,
-    fontWeight: '800',
-  },
-  emptyBox: {
-    alignItems: 'center',
+  detailsCard: {
     backgroundColor: '#ffffff',
-    borderColor: '#e1e6ef',
+    borderColor: '#c7d2fe',
     borderRadius: 8,
     borderWidth: 1,
-    padding: 24,
+    gap: 10,
+    padding: 18,
   },
-  emptyTitle: {
-    color: '#18202f',
-    fontSize: 18,
+  detailLabel: {
+    color: '#4f46e5',
+    fontSize: 13,
+    fontWeight: '900',
+    textTransform: 'uppercase',
+  },
+  detailTitle: {
+    color: '#172033',
+    fontSize: 24,
+    fontWeight: '900',
+    lineHeight: 31,
+    textTransform: 'capitalize',
+  },
+  detailBody: {
+    color: '#4b5563',
+    fontSize: 16,
+    lineHeight: 24,
+  },
+  commentsHeader: {
+    alignItems: 'center',
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+  },
+  sectionTitle: {
+    color: '#172033',
+    fontSize: 22,
+    fontWeight: '900',
+  },
+  commentCount: {
+    backgroundColor: '#dbeafe',
+    borderRadius: 8,
+    color: '#1d4ed8',
+    fontSize: 14,
+    fontWeight: '900',
+    overflow: 'hidden',
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+  },
+  commentCard: {
+    backgroundColor: '#ffffff',
+    borderColor: '#dde6f3',
+    borderRadius: 8,
+    borderWidth: 1,
+    gap: 6,
+    padding: 14,
+  },
+  commentName: {
+    color: '#172033',
+    fontSize: 16,
+    fontWeight: '900',
+    lineHeight: 22,
+    textTransform: 'capitalize',
+  },
+  commentEmail: {
+    color: '#2563eb',
+    fontSize: 13,
     fontWeight: '800',
   },
-  emptyText: {
-    color: '#536173',
-    fontSize: 15,
-    marginTop: 4,
+  commentBody: {
+    color: '#5a6577',
+    fontSize: 14,
+    lineHeight: 21,
   },
 });
